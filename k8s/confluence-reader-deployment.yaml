@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: confluence-reader-agent
+  labels:
+    app: confluence-reader-agent
+    project: confluence-qa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: confluence-reader-agent
+  template:
+    metadata:
+      labels:
+        app: confluence-reader-agent
+        project: confluence-qa
+    spec:
+      containers:
+        - name: confluence-reader-agent
+          image: confluence-qa:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "confluence_reader.a2a_server"]
+          ports:
+            - containerPort: 8001
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: confluence-qa-config
+            - secretRef:
+                name: confluence-qa-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          livenessProbe:
+            httpGet:
+              path: /.well-known/agent.json
+              port: 8001
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /.well-known/agent.json
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: repos-storage
+              mountPath: /data/repo
+      volumes:
+        - name: repos-storage
+          persistentVolumeClaim:
+            claimName: confluence-qa-repos-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: confluence-indexer-a2a
+  labels:
+    app: confluence-reader-agent
+    project: confluence-qa
+spec:
+  type: ClusterIP
+  selector:
+    app: confluence-reader-agent
+  ports:
+    - name: a2a
+      protocol: TCP
+      port: 8001
+      targetPort: 8001

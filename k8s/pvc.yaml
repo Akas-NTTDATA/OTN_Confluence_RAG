@@ -1,0 +1,16 @@
+# Shared repository storage.
+# Confluence Reader writes repositories here; QA and Streamlit read them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: confluence-qa-repos-pvc
+  labels:
+    project: confluence-qa
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  # If your cluster needs a specific ReadWriteMany class, uncomment:
+  # storageClassName: azurefile

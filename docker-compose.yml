@@ -1,0 +1,73 @@
+version: "3.9"
+
+x-app-build: &app-build
+  context: .
+  dockerfile: Dockerfile
+
+services:
+  confluence-reader:
+    image: confluence-qa:latest
+    build: *app-build
+    command: ["python", "-m", "confluence_reader.a2a_server"]
+    ports:
+      - "8001:8001"
+    volumes:
+      - repos:/data/repo
+    env_file:
+      - .env
+    environment:
+      CONFLUENCE_INDEXER_HOST: 0.0.0.0
+      CONFLUENCE_INDEXER_PORT: 8001
+      REPO_PATH: /data/repo
+      CONFLUENCE_ENV_FILE: .env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/.well-known/agent.json')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  qa:
+    image: confluence-qa:latest
+    build: *app-build
+    command: ["python", "-m", "qa.a2a_server"]
+    ports:
+      - "8002:8002"
+    volumes:
+      - repos:/data/repo
+    env_file:
+      - .env
+    environment:
+      QA_HOST: 0.0.0.0
+      QA_PORT: 8002
+      REPO_PATH: /data/repo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/.well-known/agent.json')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  streamlit:
+    image: confluence-qa:latest
+    build: *app-build
+    command: ["streamlit", "run", "qa/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    ports:
+      - "8501:8501"
+    volumes:
+      - repos:/data/repo:ro
+    depends_on:
+      qa:
+        condition: service_healthy
+    environment:
+      STREAMLIT_QA_A2A_URL: http://qa:8002/
+      STREAMLIT_REPO_PATH: /data/repo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  repos:

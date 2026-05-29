@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qa-agent
+  labels:
+    app: qa-agent
+    project: confluence-qa
+spec:
+  # Keep one replica while QA chat history is stored in process memory.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qa-agent
+  template:
+    metadata:
+      labels:
+        app: qa-agent
+        project: confluence-qa
+    spec:
+      containers:
+        - name: qa-agent
+          image: confluence-qa:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "qa.a2a_server"]
+          ports:
+            - containerPort: 8002
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: confluence-qa-config
+            - secretRef:
+                name: confluence-qa-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          livenessProbe:
+            httpGet:
+              path: /.well-known/agent.json
+              port: 8002
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /.well-known/agent.json
+              port: 8002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: repos-storage
+              mountPath: /data/repo
+              readOnly: true
+      volumes:
+        - name: repos-storage
+          persistentVolumeClaim:
+            claimName: confluence-qa-repos-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qa-a2a
+  labels:
+    app: qa-agent
+    project: confluence-qa
+spec:
+  type: ClusterIP
+  selector:
+    app: qa-agent
+  ports:
+    - name: a2a
+      protocol: TCP
+      port: 8002
+      targetPort: 8002

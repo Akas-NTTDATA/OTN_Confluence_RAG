@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: streamlit-ui
+  labels:
+    app: streamlit-ui
+    project: confluence-qa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: streamlit-ui
+  template:
+    metadata:
+      labels:
+        app: streamlit-ui
+        project: confluence-qa
+    spec:
+      containers:
+        - name: streamlit-ui
+          image: confluence-qa:latest
+          imagePullPolicy: IfNotPresent
+          command: ["streamlit", "run", "qa/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+          ports:
+            - containerPort: 8501
+              protocol: TCP
+          env:
+            - name: STREAMLIT_QA_A2A_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: confluence-qa-config
+                  key: STREAMLIT_QA_A2A_URL
+            - name: STREAMLIT_REPO_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: confluence-qa-config
+                  key: STREAMLIT_REPO_PATH
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: repos-storage
+              mountPath: /data/repo
+              readOnly: true
+      volumes:
+        - name: repos-storage
+          persistentVolumeClaim:
+            claimName: confluence-qa-repos-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: streamlit-ui
+  labels:
+    app: streamlit-ui
+    project: confluence-qa
+spec:
+  type: LoadBalancer
+  selector:
+    app: streamlit-ui
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8501
+      targetPort: 8501

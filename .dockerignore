@@ -1,0 +1,39 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments and build output
+.venv/
+venv/
+build/
+dist/
+
+# Version control and editor files
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+nul
+
+# Secrets must be injected at runtime, never baked into images
+.env
+
+# Runtime/generated repositories and logs
+data/
+local_confluence_repo*/
+image_to_text_results/
+qa_llm_calls/
+query_logs/
+*.log
+
+# Deployment manifests are not needed inside runtime images
+docker/
+k8s/
+
+# Docs and diagrams are not needed inside runtime images
+architecture/
+*.md

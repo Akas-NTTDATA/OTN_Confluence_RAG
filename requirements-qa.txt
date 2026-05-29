@@ -1,0 +1,2 @@
+-r requirements-common.txt
+streamlit>=1.36.0

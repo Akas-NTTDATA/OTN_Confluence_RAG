@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+nul
+
+# Secrets
+.env
+
+# Generated Confluence repositories and runtime diagnostics
+data/
+local_confluence_repo*/
+image_to_text_results/
+qa_llm_calls/
+query_logs/
+*.log

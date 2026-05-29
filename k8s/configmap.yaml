@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: confluence-qa-config
+  labels:
+    project: confluence-qa
+data:
+  REPO_PATH: /data/repo
+  CONFLUENCE_INDEXER_HOST: 0.0.0.0
+  CONFLUENCE_INDEXER_PORT: "8001"
+  CONFLUENCE_ENV_FILE: .env
+  QA_HOST: 0.0.0.0
+  QA_PORT: "8002"
+  STREAMLIT_QA_A2A_URL: http://qa-a2a:8002/
+  STREAMLIT_REPO_PATH: /data/repo
+  # Optional Confluence defaults. Requests can still pass page_links directly.
+  APP_CONFLUENCE_BASE_URL: ""
+  APP_CONFLUENCE_SPACE_KEY: ""
+  APP_CONFLUENCE_AUTH_TYPE: auto
+  APP_CONFLUENCE_DEPLOYMENT_TYPE: auto
+  APP_CONFLUENCE_VERIFY_SSL: "true"
+  # Optional Azure OpenAI defaults.
+  AZURE_OPENAI_API_VERSION: "2024-12-01-preview"
+  AZURE_OPENAI_MODEL: gpt-4.1
